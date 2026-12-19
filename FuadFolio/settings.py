@@ -228,6 +228,10 @@ INSTALLED_APPS = [
     "others",          # personal games + videos  (page label: "My World",  URL /myworld/)
     "professional",    # professional showcase    (page label: "Others",    URL /others/)
     "chatbot",
+
+    # Owner dashboard at /dashboard/ (edit / add / delete every model
+    # incl. images of the auto-shown GitHub projects). Additive only.
+    "dashboard",
 ]
 
 
@@ -241,13 +245,32 @@ MIDDLEWARE = [
     # WhiteNoise serves static files in production.
     "whitenoise.middleware.WhiteNoiseMiddleware",
 
+    # Compress HTML/JSON responses on the fly (smaller = faster).
+    "django.middleware.gzip.GZipMiddleware",
+
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+
+    # Performance: caches the public pages for anonymous visitors with
+    # instant invalidation from the dashboard (dashboard/performance.py).
+    # Last in the list so it wraps the full response AFTER auth/session.
+    "dashboard.performance.SmartPageCacheMiddleware",
 ]
+
+
+# ============================================================
+# PAGE CACHE (performance)
+# ============================================================
+
+# How long public pages (home, about, portfolio, others, myworld) are
+# served from cache for anonymous visitors. Any save/delete inside the
+# dashboard invalidates the cache instantly, so freshness is not lost.
+# Set SITE_PAGE_CACHE_SECONDS=0 to disable page caching.
+SITE_PAGE_CACHE_SECONDS = int(os.environ.get("SITE_PAGE_CACHE_SECONDS", "120"))
 
 
 # ============================================================

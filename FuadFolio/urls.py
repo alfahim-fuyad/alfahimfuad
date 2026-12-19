@@ -16,6 +16,10 @@ urlpatterns = [
     path('others/', include('professional.urls')),
     path('myworld/', include('others.urls')),
     path('chatbot/', include('chatbot.urls')),
+
+    # Owner dashboard — after logging in at /admin/ you land on /dashboard/
+    # and can edit, add and delete every detail of the site there.
+    path('dashboard/', include('dashboard.urls')),
 ]
 
 if settings.DEBUG:

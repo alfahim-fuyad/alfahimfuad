@@ -1,0 +1,64 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{{ section.title }} — edit{% endblock %}
+
+{% block page_title %}
+  {% if is_create %}{{ section.icon }} Add {{ section.title }}{% else %}✏️ Edit {{ section.title }}{% endif %}
+{% endblock %}
+
+{% block content %}
+  <div class="db-card">
+    <form method="post" enctype="multipart/form-data" class="db-form" id="db-object-form">
+      {% csrf_token %}
+
+      {% for field in form %}
+        <div class="db-field">
+          {% if field.field.widget.input_type == "checkbox" %}
+            <label class="db-check-row">
+              {{ field }} {{ field.label }}
+            </label>
+          {% else %}
+            <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="req">*</span>{% endif %}</label>
+            {{ field }}
+            {% if field.field.widget.input_type == "file" %}
+              <div class="db-image-preview"></div>
+            {% endif %}
+          {% endif %}
+
+          {% if field.help_text %}
+            <div class="help">{{ field.help_text }}</div>
+          {% endif %}
+          {% for error in field.errors %}
+            <div class="err">{{ error }}</div>
+          {% endfor %}
+        </div>
+      {% endfor %}
+
+      {% if form.non_field_errors %}
+        {% for error in form.non_field_errors %}<div class="err" style="margin-bottom:10px;">{{ error }}</div>{% endfor %}
+      {% endif %}
+
+      <div class="db-form-foot">
+        <button type="submit" class="db-btn db-btn-primary">💾 Save</button>
+        <a class="db-btn" href="{% url 'dashboard:section' section=section.key %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // Live preview of a newly chosen image inside the form.
+    document.querySelectorAll('#db-object-form input[type="file"]').forEach(function (input) {
+      input.addEventListener('change', function () {
+        var preview = input.closest('.db-field').querySelector('.db-image-preview');
+        if (!preview) return;
+        preview.innerHTML = '';
+        var file = input.files && input.files[0];
+        if (file && file.type && file.type.indexOf('image/') === 0) {
+          var img = document.createElement('img');
+          img.src = URL.createObjectURL(file);
+          img.alt = 'preview';
+          preview.appendChild(img);
+        }
+      });
+    });
+  </script>
+{% endblock %}

@@ -1,0 +1,370 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}Dashboard{% endblock %} · FuadFolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================
+       Dashboard theme — matches the FuadFolio glass design
+       (same palette / fonts as static/css/style.css)
+       ========================================================== */
+    :root {
+      --db-bg: #eaf1ff;
+      --db-surface: rgba(255, 255, 255, 0.62);
+      --db-surface-strong: rgba(255, 255, 255, 0.94);
+      --db-border: rgba(37, 99, 235, 0.14);
+      --db-border-strong: rgba(37, 99, 235, 0.32);
+      --db-primary: #2563eb;
+      --db-primary-2: #3b82f6;
+      --db-primary-dark: #1e40af;
+      --db-text: #0f172a;
+      --db-text-dim: #475569;
+      --db-danger: #dc2626;
+      --db-danger-soft: rgba(220, 38, 38, 0.09);
+      --db-ok: #16a34a;
+      --db-radius: 16px;
+      --db-shadow: 0 8px 32px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04);
+      --db-shadow-glow: 0 14px 40px rgba(37, 99, 235, 0.16);
+      --db-sidebar-w: 244px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    img { max-width: 100%; height: auto; }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: var(--db-text);
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 900px 700px at 0% 0%, rgba(96, 165, 250, 0.4), transparent 60%),
+        radial-gradient(ellipse 700px 600px at 100% 0%, rgba(37, 99, 235, 0.28), transparent 60%),
+        radial-gradient(ellipse 800px 700px at 55% 100%, rgba(147, 197, 253, 0.4), transparent 60%),
+        linear-gradient(175deg, #eaf2ff 0%, #dce8ff 55%, #cddeff 100%);
+      background-attachment: fixed;
+    }
+
+    h1, h2, h3 { font-family: 'Sora', 'Inter', system-ui, sans-serif; }
+
+    a { color: var(--db-primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ---------- Layout ---------- */
+    .db-layout { display: flex; min-height: 100vh; }
+
+    .db-sidebar {
+      width: var(--db-sidebar-w);
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 22px 16px;
+      background: var(--db-surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-right: 1px solid var(--db-border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .db-brand {
+      font-family: 'Sora', sans-serif;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      padding: 4px 12px 14px;
+      background: linear-gradient(135deg, #2563eb 0%, #3b82f6 50%, #1e40af 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .db-brand-sub {
+      font-size: 0.72rem;
+      color: var(--db-text-dim);
+      padding: 0 12px 14px;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .db-navlink {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      color: var(--db-text);
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .db-navlink:hover { background: rgba(37, 99, 235, 0.08); text-decoration: none; }
+    .db-navlink.active {
+      background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+      color: #fff;
+      box-shadow: var(--db-shadow-glow);
+    }
+    .db-navlink .ico { font-size: 1.05rem; width: 22px; text-align: center; }
+
+    .db-sidebar-foot {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid var(--db-border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.85rem;
+    }
+
+    .db-main {
+      flex: 1;
+      min-width: 0;
+      padding: 26px clamp(16px, 4vw, 44px) 60px;
+    }
+
+    .db-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    .db-topbar h1 { font-size: clamp(1.3rem, 3.4vw, 1.75rem); letter-spacing: -0.02em; }
+    .db-topbar .db-user { font-size: 0.85rem; color: var(--db-text-dim); }
+
+    /* ---------- Cards ---------- */
+    .db-card {
+      background: var(--db-surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--db-border);
+      border-radius: var(--db-radius);
+      box-shadow: var(--db-shadow);
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+    .db-card h2 { font-size: 1.05rem; margin-bottom: 12px; }
+    .db-card h3 { font-size: 0.95rem; margin-bottom: 10px; }
+    .db-card p  { color: var(--db-text-dim); font-size: 0.92rem; line-height: 1.55; }
+
+    .db-grid-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .db-stat {
+      background: var(--db-surface);
+      border: 1px solid var(--db-border);
+      border-radius: var(--db-radius);
+      box-shadow: var(--db-shadow);
+      padding: 16px 18px;
+      color: var(--db-text);
+      display: block;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .db-stat:hover { transform: translateY(-2px); box-shadow: var(--db-shadow-glow); text-decoration: none; }
+    .db-stat .num { font-family: 'Sora', sans-serif; font-size: 1.7rem; font-weight: 800; }
+    .db-stat .lbl { font-size: 0.82rem; color: var(--db-text-dim); display: flex; gap: 6px; align-items: center; margin-top: 2px; }
+
+    /* ---------- Buttons ---------- */
+    .db-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--db-border-strong);
+      background: var(--db-surface-strong);
+      color: var(--db-text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+    }
+    .db-btn:hover { transform: translateY(-1px); box-shadow: var(--db-shadow-glow); text-decoration: none; }
+    .db-btn-primary {
+      background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+      border-color: transparent;
+      color: #fff;
+    }
+    .db-btn-danger { background: var(--db-danger-soft); border-color: rgba(220, 38, 38, 0.35); color: var(--db-danger); }
+    .db-btn-sm { padding: 6px 12px; font-size: 0.8rem; border-radius: 10px; }
+    .db-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    /* ---------- Tables ---------- */
+    .db-table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--db-border); background: var(--db-surface-strong); }
+    table.db-table { width: 100%; border-collapse: collapse; min-width: 540px; }
+    .db-table th, .db-table td { padding: 11px 14px; text-align: left; font-size: 0.9rem; border-bottom: 1px solid var(--db-border); vertical-align: middle; }
+    .db-table th { font-family: 'Sora', sans-serif; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--db-text-dim); background: rgba(37, 99, 235, 0.05); }
+    .db-table tr:last-child td { border-bottom: none; }
+    .db-table tr:hover td { background: rgba(37, 99, 235, 0.04); }
+    .db-table td.dim { color: var(--db-text-dim); max-width: 320px; }
+
+    .db-thumb {
+      width: 58px; height: 58px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--db-border);
+      background: #fff;
+      display: block;
+    }
+    .db-thumb-placeholder {
+      width: 58px; height: 58px;
+      border-radius: 10px;
+      border: 1px dashed var(--db-border-strong);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; color: var(--db-text-dim);
+      background: rgba(37, 99, 235, 0.04);
+    }
+
+    .db-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: rgba(37, 99, 235, 0.09);
+      color: var(--db-primary-dark);
+      border: 1px solid var(--db-border-strong);
+    }
+    .db-badge-ok { background: rgba(22, 163, 74, 0.1); color: var(--db-ok); border-color: rgba(22, 163, 74, 0.35); }
+    .db-badge-warn { background: rgba(234, 88, 12, 0.1); color: #c2410c; border-color: rgba(234, 88, 12, 0.35); }
+
+    /* ---------- Forms ---------- */
+    .db-form { max-width: 760px; }
+    .db-field { margin-bottom: 16px; }
+    .db-field label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 6px; font-family: 'Sora', sans-serif; }
+    .db-field .req { color: var(--db-danger); }
+    .db-input, .db-area, .db-file, select.db-input {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--db-border-strong);
+      background: var(--db-surface-strong);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.92rem;
+      color: var(--db-text);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .db-input:focus, .db-area:focus, .db-file:focus {
+      outline: none;
+      border-color: var(--db-primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+    .db-area { resize: vertical; line-height: 1.5; }
+    .db-check { width: 17px; height: 17px; accent-color: var(--db-primary); }
+    .db-field input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--db-primary); vertical-align: middle; }
+    .db-check-row { display: flex; align-items: center; gap: 9px; font-size: 0.88rem; font-weight: 600; font-family: 'Sora', sans-serif; cursor: pointer; }
+    .db-file { padding: 8px; cursor: pointer; }
+    .db-field .help { font-size: 0.78rem; color: var(--db-text-dim); margin-top: 5px; line-height: 1.45; }
+    .db-field .err { color: var(--db-danger); font-size: 0.8rem; margin-top: 5px; }
+    .db-image-preview { margin-top: 8px; }
+    .db-image-preview img { max-height: 170px; border-radius: 10px; border: 1px solid var(--db-border); background: #fff; }
+
+    .db-form-foot { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+
+    /* ---------- Flash messages ---------- */
+    .db-flash {
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      background: rgba(22, 163, 74, 0.1);
+      border: 1px solid rgba(22, 163, 74, 0.35);
+      color: var(--db-ok);
+    }
+    .db-flash.warning { background: rgba(234, 88, 12, 0.08); border-color: rgba(234, 88, 12, 0.35); color: #c2410c; }
+
+    /* ---------- Misc ---------- */
+    .db-note {
+      font-size: 0.84rem;
+      color: var(--db-text-dim);
+      background: rgba(37, 99, 235, 0.05);
+      border: 1px dashed var(--db-border-strong);
+      border-radius: 12px;
+      padding: 12px 15px;
+      line-height: 1.5;
+    }
+    .db-empty { text-align: center; padding: 34px 10px; color: var(--db-text-dim); font-size: 0.92rem; }
+    .db-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    .db-msg-body { white-space: pre-wrap; color: var(--db-text); font-size: 0.92rem; line-height: 1.55; }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 900px) {
+      .db-layout { flex-direction: column; }
+      .db-sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+        max-height: none;
+        border-right: none;
+        border-bottom: 1px solid var(--db-border);
+        padding: 14px 14px 10px;
+      }
+      .db-sidebar-foot { margin-top: 10px; padding-top: 10px; flex-direction: row; flex-wrap: wrap; }
+      .db-nav { display: flex; overflow-x: auto; gap: 4px; padding-bottom: 6px; }
+      .db-navlink { white-space: nowrap; padding: 8px 12px; }
+      .db-main { padding: 20px 14px 50px; }
+      .db-two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+  {% block extra_style %}{% endblock %}
+</head>
+<body>
+<div class="db-layout">
+
+  <aside class="db-sidebar">
+    <div class="db-brand">⚡ FuadFolio</div>
+    <div class="db-brand-sub">Owner Dashboard</div>
+
+    <nav class="db-nav">
+      {% for link in sidebar_links %}
+        <a class="db-navlink {% if link.key == active_section %}active{% endif %}" href="{{ link.url }}">
+          <span class="ico">{{ link.icon }}</span> {{ link.title }}
+        </a>
+      {% endfor %}
+    </nav>
+
+    <div class="db-sidebar-foot">
+      <a class="db-navlink" href="/" target="_blank" rel="noopener"><span class="ico">🌐</span> View site</a>
+      <a class="db-navlink" href="{% url 'admin:index' %}" target="_blank" rel="noopener"><span class="ico">🛡️</span> Full admin</a>
+      <form method="post" action="{% url 'admin:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="db-navlink" style="width:100%; border:none; background:none; cursor:pointer; font:inherit; text-align:left;">
+          <span class="ico">🚪</span> Log out
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <main class="db-main">
+    <div class="db-topbar">
+      <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+      <div class="db-user">
+        Logged in as <strong>{{ request.user.username }}</strong>
+        {% if request.user.is_superuser %}· superuser{% endif %}
+      </div>
+    </div>
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="db-flash {% if message.tags == 'warning' or message.tags == 'error' %}warning{% endif %}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+</div>
+</body>
+</html>

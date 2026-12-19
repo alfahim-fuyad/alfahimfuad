@@ -1,0 +1,74 @@
+{% extends "dashboard/base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block page_title %}🧑 My Profile{% endblock %}
+
+{% block content %}
+  <div class="db-note" style="margin-bottom:18px;">
+    This single profile row feeds the homepage identity, the CV generator
+    (“Download CV” button) and the professional page. Leave a field blank to
+    omit it. After saving, the changes are live immediately.
+  </div>
+
+  <div class="db-card">
+    <form method="post" enctype="multipart/form-data" class="db-form" id="db-profile-form">
+      {% csrf_token %}
+
+      {% for group_title, field_names in groups %}
+        <h2>{{ group_title }}</h2>
+        {% for field in form %}
+          {% if field.name in field_names %}
+            <div class="db-field">
+              {% if field.field.widget.input_type == "checkbox" %}
+                <label class="db-check-row">{{ field }} {{ field.label }}</label>
+              {% else %}
+                <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="req">*</span>{% endif %}</label>
+                {{ field }}
+                {% if field.field.widget.input_type == "file" %}
+                  <div class="db-image-preview">
+                    {% if form.instance.photo %}
+                      <img src="{{ form.instance.photo.url }}" alt="current photo">
+                    {% endif %}
+                  </div>
+                {% endif %}
+              {% endif %}
+
+              {% if field.help_text %}
+                <div class="help">{{ field.help_text }}</div>
+              {% endif %}
+              {% for error in field.errors %}
+                <div class="err">{{ error }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endfor %}
+      {% endfor %}
+
+      {% if form.non_field_errors %}
+        {% for error in form.non_field_errors %}<div class="err" style="margin-bottom:10px;">{{ error }}</div>{% endfor %}
+      {% endif %}
+
+      <div class="db-form-foot">
+        <button type="submit" class="db-btn db-btn-primary">💾 Save profile</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // Live preview of a newly chosen profile photo.
+    var photoInput = document.querySelector('#db-profile-form input[type="file"]');
+    if (photoInput) {
+      photoInput.addEventListener('change', function () {
+        var preview = photoInput.closest('.db-field').querySelector('.db-image-preview');
+        if (!preview) return;
+        var file = photoInput.files && photoInput.files[0];
+        if (file && file.type && file.type.indexOf('image/') === 0) {
+          var img = document.createElement('img');
+          img.src = URL.createObjectURL(file);
+          img.alt = 'preview';
+          preview.innerHTML = '';
+          preview.appendChild(img);
+        }
+      });
+    }
+  </script>
+{% endblock %}

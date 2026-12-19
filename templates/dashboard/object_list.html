@@ -1,0 +1,75 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{{ section.title }}{% endblock %}
+{% block page_title %}{{ section.icon }} {{ section.title }}{% endblock %}
+
+{% block content %}
+  <div class="db-card">
+    <div class="db-actions" style="justify-content: space-between;">
+      <span class="db-badge">{{ rows|length }} item{{ rows|length|pluralize }}</span>
+      <a class="db-btn db-btn-primary" href="{% url 'dashboard:create' section=section.key %}">+ Add new</a>
+    </div>
+  </div>
+
+  <div class="db-card">
+    {% if rows %}
+      <div class="db-table-wrap">
+        <table class="db-table">
+          <thead>
+            <tr>
+              {% for name in list_fields %}<th>{{ name|title }}</th>{% endfor %}
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                {% for cell in row.cells %}
+                  {% if cell.type == "image" %}
+                    <td>
+                      {% if cell.url %}
+                        <img class="db-thumb" src="{{ cell.url }}" alt="">
+                      {% else %}
+                        <div class="db-thumb-placeholder">🖼️</div>
+                      {% endif %}
+                    </td>
+                  {% elif cell.type == "bool" %}
+                    <td>
+                      {% if cell.value %}<span class="db-badge db-badge-ok">Yes</span>
+                      {% else %}<span class="db-badge">No</span>{% endif %}
+                    </td>
+                  {% else %}
+                    <td class="dim">{{ cell.value }}</td>
+                  {% endif %}
+                {% endfor %}
+                <td>
+                  <div class="db-actions" style="justify-content:flex-end;">
+                    {% if image_field %}
+                      {% if row.has_image %}
+                        <form method="post" action="{% url 'dashboard:remove_image' section=section.key pk=row.pk %}"
+                              onsubmit="return confirm('Remove the image of “{{ row.obj|truncatechars:40 }}”?');">
+                          {% csrf_token %}
+                          <button type="submit" class="db-btn db-btn-sm">🖼️ Remove image</button>
+                        </form>
+                      {% endif %}
+                    {% endif %}
+                    <a class="db-btn db-btn-sm" href="{% url 'dashboard:update' section=section.key pk=row.pk %}">✏️ Edit</a>
+                    <form method="post" action="{% url 'dashboard:delete' section=section.key pk=row.pk %}"
+                          onsubmit="return confirm('Delete “{{ row.obj|truncatechars:40 }}”? This cannot be undone.');">
+                      {% csrf_token %}
+                      <button type="submit" class="db-btn db-btn-sm db-btn-danger">🗑 Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="db-empty">
+        Nothing here yet.<br>
+        <a class="db-btn db-btn-primary" style="margin-top:12px;" href="{% url 'dashboard:create' section=section.key %}">+ Add the first {{ section.title }} entry</a>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

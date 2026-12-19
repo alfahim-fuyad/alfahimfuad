@@ -1,0 +1,69 @@
+{% extends "admin/login.html" %}
+{% load i18n %}
+
+{#
+  Custom admin login template.
+
+  It renders the EXACT same admin login form — the only difference is
+  the hidden "next" field: after a successful login the owner is taken
+  to the dashboard at /dashboard/ instead of the plain admin index.
+
+  If the login page was reached through a deep link (?next=...), that
+  address is honoured so bookmarked admin pages keep working.
+#}
+
+{% block content %}
+{% if form.errors and not form.non_field_errors %}
+<p class="errornote">
+{% blocktranslate count counter=form.errors.items|length %}Please correct the error below.{% plural %}Please correct the errors below.{% endblocktranslate %}
+</p>
+{% endif %}
+
+{% if form.non_field_errors %}
+{% for error in form.non_field_errors %}
+<p class="errornote">
+    {{ error }}
+</p>
+{% endfor %}
+{% endif %}
+
+<div id="content-main">
+
+{% if user.is_authenticated %}
+<p class="errornote">
+{% blocktranslate trimmed %}
+    You are authenticated as {{ username }}, but are not authorized to
+    access this page. Would you like to login to a different account?
+{% endblocktranslate %}
+</p>
+{% endif %}
+
+<form action="{{ app_path }}" method="post" id="login-form">{% csrf_token %}
+  <div class="form-row">
+    {{ form.username.errors }}
+    {{ form.username.label_tag }} {{ form.username }}
+  </div>
+  <div class="form-row">
+    {{ form.password.errors }}
+    {{ form.password.label_tag }} {{ form.password }}
+    {% if request.GET.next and request.GET.next != "/admin/" %}
+      {# A real deep link (e.g. a bookmarked admin page) — honour it. #}
+      <input type="hidden" name="next" value="{{ request.GET.next }}">
+    {% else %}
+      {# Normal case: plain admin login — open the dashboard afterwards. #}
+      <input type="hidden" name="next" value="/dashboard/">
+    {% endif %}
+  </div>
+  {% url 'admin_password_reset' as password_reset_url %}
+  {% if password_reset_url %}
+  <div class="password-reset-link">
+    <a href="{{ password_reset_url }}">{% translate 'Forgotten your login credentials?' %}</a>
+  </div>
+  {% endif %}
+  <div class="submit-row">
+    <input type="submit" value="{% translate 'Log in' %}">
+  </div>
+</form>
+
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "dashboard/base.html" %}
+{% block title %}GitHub repo image{% endblock %}
+{% block page_title %}🖼️ Image for “{{ repo_name }}”{% endblock %}
+
+{% block content %}
+  <div class="db-note" style="margin-bottom:18px;">
+    This image is shown on the Projects page for the GitHub repository
+    <a href="{{ repo_url }}" target="_blank" rel="noopener"><strong>{{ repo_name }}</strong></a>.
+    The link between this record and the repo is the repo name, which is managed automatically.
+  </div>
+
+  {% if github_error %}
+    <div class="db-flash warning">
+      Live GitHub info could not be fetched right now — you can still save the image; it will
+      appear as soon as GitHub is reachable again.
+    </div>
+  {% endif %}
+
+  <div class="db-two-col">
+    <!-- Repo info -->
+    <div class="db-card">
+      <h2>🐙 {{ repo_name }}</h2>
+      {% if repo_info %}
+        <p>
+          {% if repo_info.language %}<span class="db-badge">{{ repo_info.language }}</span>{% endif %}
+          ⭐ {{ repo_info.stars|default:0 }} stars
+        </p>
+        <p style="margin-top:8px;">{{ repo_info.description|default:"(no GitHub description)" }}</p>
+        <p style="margin-top:8px;">
+          {% for t in repo_info.topics %}<span class="db-badge">{{ t }}</span> {% endfor %}
+        </p>
+      {% else %}
+        <p>Repository info unavailable (offline or rate-limited).</p>
+      {% endif %}
+      <p style="margin-top:10px;"><a href="{{ repo_url }}" target="_blank" rel="noopener">Open on GitHub ↗</a></p>
+    </div>
+
+    <!-- Image form -->
+    <div class="db-card">
+      <h2>{{ project|yesno:"Replace image,Upload image" }}</h2>
+      <form method="post" enctype="multipart/form-data" class="db-form">
+        {% csrf_token %}
+
+        {% for field in form %}
+          <div class="db-field">
+            {% if field.field.widget.input_type == "checkbox" %}
+              <label class="db-check-row">{{ field }} {{ field.label }}</label>
+            {% else %}
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.field.widget.input_type == "file" %}
+                <div class="db-image-preview">
+                  {% if project.image %}
+                    <img src="{{ project.image.url }}" alt="current image">
+                  {% endif %}
+                </div>
+              {% endif %}
+            {% endif %}
+
+            {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+            {% for error in field.errors %}<div class="err">{{ error }}</div>{% endfor %}
+          </div>
+        {% endfor %}
+
+        <div class="db-form-foot">
+          <button type="submit" class="db-btn db-btn-primary">💾 Save image</button>
+          <a class="db-btn" href="{% url 'dashboard:github' %}">Back</a>
+        </div>
+      </form>
+
+      {% if project %}
+        <p class="help" style="margin-top:14px;">
+          Tip: the “Clear” checkbox deletes the image (the repo then shows the normal placeholder again).
+        </p>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    // Live preview of a newly chosen image.
+    document.querySelectorAll('input[type="file"]').forEach(function (input) {
+      input.addEventListener('change', function () {
+        var preview = input.closest('.db-field').querySelector('.db-image-preview');
+        if (!preview) return;
+        preview.innerHTML = '';
+        var file = input.files && input.files[0];
+        if (file && file.type && file.type.indexOf('image/') === 0) {
+          var img = document.createElement('img');
+          img.src = URL.createObjectURL(file);
+          img.alt = 'preview';
+          preview.appendChild(img);
+        }
+      });
+    });
+  </script>
+{% endblock %}

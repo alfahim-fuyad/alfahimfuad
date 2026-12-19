@@ -1,0 +1,108 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Overview{% endblock %}
+{% block page_title %}Overview{% endblock %}
+
+{% block content %}
+  <div class="db-note" style="margin-bottom:18px;">
+    Welcome to your control panel. Everything you edit here updates the live site instantly.
+    Log in happens through the normal Django admin — after logging in you land on this page.
+  </div>
+
+  <!-- Stat cards -->
+  <div class="db-grid-stats">
+    <a class="db-stat" href="{% url 'dashboard:github' %}">
+      <div class="num">{{ counts.projects }}</div>
+      <div class="lbl">🧩 Projects</div>
+    </a>
+    <a class="db-stat" href="{% url 'dashboard:profile' %}">
+      <div class="num">{% if profile %}✓{% else %}—{% endif %}</div>
+      <div class="lbl">🧑 Profile</div>
+    </a>
+    <a class="db-stat" href="{% url 'dashboard:section' section='education' %}">
+      <div class="num">{{ counts.education }}</div>
+      <div class="lbl">🎓 Education</div>
+    </a>
+    <a class="db-stat" href="{% url 'dashboard:section' section='experience' %}">
+      <div class="num">{{ counts.experience }}</div>
+      <div class="lbl">💼 Experience</div>
+    </a>
+    <a class="db-stat" href="{% url 'dashboard:section' section='certifications' %}">
+      <div class="num">{{ counts.certifications }}</div>
+      <div class="lbl">📜 Certifications</div>
+    </a>
+    <a class="db-stat" href="{% url 'dashboard:section' section='achievements' %}">
+      <div class="num">{{ counts.achievements }}</div>
+      <div class="lbl">🏆 Achievements</div>
+    </a>
+    <a class="db-stat" href="{% url 'dashboard:section' section='games' %}">
+      <div class="num">{{ counts.games }}</div>
+      <div class="lbl">🎮 Games</div>
+    </a>
+    <a class="db-stat" href="{% url 'dashboard:section' section='videos' %}">
+      <div class="num">{{ counts.videos }}</div>
+      <div class="lbl">🎬 Videos</div>
+    </a>
+    <a class="db-stat" href="{% url 'dashboard:messages' %}">
+      <div class="num">{{ message_count }}</div>
+      <div class="lbl">✉️ Messages</div>
+    </a>
+  </div>
+
+  <div class="db-two-col">
+    <!-- Quick actions -->
+    <div class="db-card">
+      <h2>⚡ Quick actions</h2>
+      <div class="db-actions" style="margin-bottom:10px;">
+        <a class="db-btn db-btn-primary" href="{% url 'dashboard:github' %}">🐙 Manage GitHub project images</a>
+        <a class="db-btn" href="{% url 'dashboard:profile' %}">🧑 Edit my profile</a>
+      </div>
+      <div class="db-actions">
+        <a class="db-btn" href="{% url 'dashboard:create' section='projects' %}">+ Project</a>
+        <a class="db-btn" href="{% url 'dashboard:create' section='education' %}">+ Education</a>
+        <a class="db-btn" href="{% url 'dashboard:create' section='experience' %}">+ Experience</a>
+        <a class="db-btn" href="{% url 'dashboard:create' section='certifications' %}">+ Certification</a>
+        <a class="db-btn" href="{% url 'dashboard:create' section='achievements' %}">+ Achievement</a>
+        <a class="db-btn" href="{% url 'dashboard:create' section='games' %}">+ Game</a>
+        <a class="db-btn" href="{% url 'dashboard:create' section='videos' %}">+ Video</a>
+      </div>
+    </div>
+
+    <!-- GitHub card -->
+    <div class="db-card">
+      <h2>🐙 GitHub projects</h2>
+      <p>
+        The Projects page pulls your public repositories automatically.
+        On the <a href="{% url 'dashboard:github' %}">GitHub Projects</a> page you can
+        add, replace or delete the image of every auto-shown repo, override its
+        description/link, and force a fresh sync.
+      </p>
+    </div>
+  </div>
+
+  <!-- Recent messages -->
+  <div class="db-card">
+    <h2>✉️ Recent messages</h2>
+    {% if recent_messages %}
+      <div class="db-table-wrap">
+        <table class="db-table">
+          <thead>
+            <tr><th>Name</th><th>Email</th><th>Sent</th><th>Message</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for msg in recent_messages %}
+              <tr>
+                <td>{{ msg.name }}</td>
+                <td>{{ msg.email }}</td>
+                <td class="dim">{{ msg.sent_at|date:"d M Y, H:i" }}</td>
+                <td class="dim">{{ msg.message|truncatechars:80 }}</td>
+                <td><a class="db-btn db-btn-sm" href="{% url 'dashboard:messages' %}">Inbox</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="db-empty">No contact messages yet.</div>
+    {% endif %}
+  </div>
+{% endblock %}
