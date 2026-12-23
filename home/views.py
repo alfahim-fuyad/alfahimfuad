@@ -1,8 +1,17 @@
 from django.shortcuts import render
+from django.core.cache import cache
 from django.http import HttpResponse, JsonResponse
 from .models import Profile
 from .github_api import get_github_user, get_github_repos
 from .cv_generator import build_cv_pdf, build_cv_data
+from .signals import cv_cache_version
+
+# How long the rendered CV PDF bytes stay cached. Any save/delete of a
+# Profile or Education row bumps the version and invalidates it
+# instantly (home/signals.py), so this TTL only bounds the staleness of
+# the GitHub-sourced sections (repos are cached 30 min upstream anyway).
+CV_CACHE_TTL = 60 * 30
+
 
 def home(request):
     profile = Profile.objects.first()
@@ -22,15 +31,36 @@ def home(request):
 
 
 def download_cv(request):
-    """Generate a fresh, ATS-friendly CV PDF from the Profile row + Education.
+    """Generate an ATS-friendly CV PDF from the Profile row + Education.
 
-    Built on every request (not stored on disk), so it always reflects the
-    latest admin-edited CV content with no manual regeneration step.
+    Rendering the full two-column PDF with reportlab on every request is
+    expensive (CPU + latency), so the finished bytes are cached and the
+    cache version is bumped by signals whenever Profile / Education data
+    changes — in the dashboard OR in the Django admin. The result is
+    always fresh the moment content is edited, but repeated downloads
+    cost one cache read instead of a full document render.
     """
+    cache_key = f"cv_pdf:v{cv_cache_version()}"
+
+    cached = cache.get(cache_key)
+    if cached:
+        content, filename = cached
+        response = HttpResponse(content, content_type='application/pdf')
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+        return response
+
     profile = Profile.objects.first()
     data = build_cv_data(profile)
     buf, filename = build_cv_pdf(data)
-    response = HttpResponse(buf.getvalue(), content_type='application/pdf')
+    content = buf.getvalue()
+
+    try:
+        cache.set(cache_key, (content, filename), CV_CACHE_TTL)
+    except Exception:
+        # A failing cache must never block the download.
+        pass
+
+    response = HttpResponse(content, content_type='application/pdf')
     response['Content-Disposition'] = f'attachment; filename="{filename}"'
     return response
 

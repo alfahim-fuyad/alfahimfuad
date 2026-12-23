@@ -1,28 +1,31 @@
 {% extends "dashboard/base.html" %}
+{% load db_icons %}
 {% block title %}Messages{% endblock %}
-{% block page_title %}✉️ Contact messages{% endblock %}
+{% block page_title %}{{ 'messages'|icon }} Contact messages{% endblock %}
 
 {% block content %}
   <div class="db-card">
-    <span class="db-badge">{{ msgs|length }} message{{ msgs|length|pluralize }}</span>
+    <div class="db-actions" style="justify-content:space-between;">
+      <span class="db-badge">{{ 'inbox'|icon }} {{ msgs|length }} message{{ msgs|length|pluralize }}</span>
+    </div>
   </div>
 
   {% for msg in msgs %}
     <div class="db-card">
       <div class="db-actions" style="justify-content:space-between; margin-bottom:8px;">
         <div>
-          <strong>{{ msg.name }}</strong>
-          <span class="dim" style="color:var(--db-text-dim);">&lt;{{ msg.email }}&gt;</span>
+          <span class="name" style="font-weight:600;">{{ msg.name }}</span>
+          <span class="dim" style="color:var(--db-text-dim); font-size:12.5px;">&lt;{{ msg.email }}&gt;</span>
           <span class="db-badge" style="margin-left:8px;">{{ msg.sent_at|date:"d M Y, H:i" }}</span>
         </div>
         <div class="db-actions">
-          <a class="db-btn db-btn-sm" href="mailto:{{ msg.email }}?subject=Re:%20your%20portfolio%20message">↩ Reply</a>
-          <a class="db-btn db-btn-sm db-btn-danger" href="{% url 'dashboard:message_delete' pk=msg.pk %}">🗑 Delete</a>
+          <a class="db-btn db-btn-sm" href="mailto:{{ msg.email }}?subject=Re:%20your%20portfolio%20message">{{ 'reply'|icon }} Reply</a>
+          <a class="db-btn db-btn-sm db-btn-danger" href="{% url 'dashboard:message_delete' pk=msg.pk %}">{{ 'trash'|icon }} Delete</a>
         </div>
       </div>
       <div class="db-msg-body">{{ msg.message }}</div>
     </div>
   {% empty %}
-    <div class="db-card"><div class="db-empty">No messages yet. Messages sent through the contact page will appear here.</div></div>
+    <div class="db-card"><div class="db-empty">{{ 'inbox'|icon }}<br>No messages yet. Messages sent through the contact page will appear here.</div></div>
   {% endfor %}
 {% endblock %}

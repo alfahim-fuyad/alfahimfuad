@@ -27,6 +27,8 @@ Tune it with two settings:
 * ``SITE_PAGE_CACHE_PREFIXES`` — extra URL prefixes to cache.
 """
 
+from urllib.parse import urlencode
+
 from django.conf import settings
 from django.core.cache import cache
 from django.http import HttpResponse
@@ -37,6 +39,10 @@ DEFAULT_PREFIXES = ("/about", "/portfolio", "/others", "/myworld")
 
 VERSION_KEY = "site_page_cache_version"
 DEFAULT_TTL = 120
+
+# Query-string parameters that never influence page content — stripped
+# from the cache key so campaign-tagged URLs share one cache entry.
+TRACKING_PARAMS = {"fbclid", "gclid", "msclkid", "dclid", "ref", "referrer"}
 
 
 def bump_page_cache():
@@ -79,8 +85,24 @@ class SmartPageCacheMiddleware:
 
     def _cache_key(self, request):
         version = cache.get(VERSION_KEY, 0)
-        # include the query string so different URLs never collide
-        return f"pagecache:v{version}:{request.get_full_path()}"
+        # Include the query string so different URLs never collide —
+        # but strip pure analytics/tracking params first. Crawlers and
+        # campaign links append utm_*/fbclid-style params that never
+        # change the page content; keeping them in the key would store
+        # one identical full page per parameter combination and churn
+        # through the cache (memory) for nothing.
+        qs = request.GET
+        meaningful = [
+            (k, v)
+            for k, vs in qs.lists()
+            for v in vs
+            if k.lower() not in TRACKING_PARAMS
+            and not k.lower().startswith("utm_")
+        ]
+        path = request.path
+        if meaningful:
+            path = f"{path}?{urlencode(meaningful)}"
+        return f"pagecache:v{version}:{path}"
 
     def _cacheable_request(self, request):
         if self.ttl <= 0:

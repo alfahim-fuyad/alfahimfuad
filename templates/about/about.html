@@ -48,9 +48,9 @@
       <article class="edu-card glass-card reveal{% if edu.status %} current{% endif %}">
         <div class="edu-thumb {% if not edu.image and not edu.default_image %}placeholder{% endif %}">
           {% if edu.image %}
-            <img src="{{ edu.image.url }}" alt="{{ edu.institution }}">
+            <img src="{{ edu.image.url }}" alt="{{ edu.institution }}" loading="lazy" decoding="async">
           {% elif edu.default_image %}
-            <img src="{% static edu.default_image %}" alt="{{ edu.institution }}">
+            <img src="{% static edu.default_image %}" alt="{{ edu.institution }}" loading="lazy" decoding="async">
           {% endif %}
           <span class="edu-badge">{{ edu.level_label }}</span>
           {% if edu.status %}<span class="edu-current">Current</span>{% endif %}

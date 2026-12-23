@@ -133,12 +133,14 @@ custom domain on either platform, add it via a comma-separated
   `DATABASE_URL`. The app auto-detects it and switches from SQLite to
   Postgres.
 
-- **Floating chatbot (Groq → OpenRouter failover)** — a chat bubble in the
+- **Floating chatbot (Gemini → Groq → OpenRouter failover)** — a chat bubble in the
   bottom-right corner opens a widget that answers questions about the site
-  owner. The backend (`chatbot/llm.py`) tries **Groq** first; on a 429
+  owner. The backend (`chatbot/llm.py`) tries **Gemini** first; on a 429
   (rate limit) or any 5xx / network error, it automatically fails over to
-  **OpenRouter** ("ekta limit sesh hole onnota start hbe"). If neither
-  provider is configured or both fail, a friendly offline reply is shown
+  **Groq**, and then to **OpenRouter** ("ekta limit sesh hole onnota start
+  hbe"). Each provider call is isolated — a single provider failing or
+  being completely down can never crash the chatbot or the site. If no
+  provider is configured or all fail, a friendly offline reply is shown
   so the widget never displays a raw error. Conversation history is held
   in the browser and sent on each request, so the backend stays stateless.
 
@@ -180,9 +182,11 @@ service's Environment tab instead.
 | `GITHUB_TOKEN` | Optional GitHub PAT to lift the unauthenticated rate limit. | No |
 | `CLOUDINARY_URL` | Cloudinary connection string (`cloudinary://…`). When set, all image uploads go to Cloudinary. | No |
 | `CLOUDINARY_CLOUD_NAME` + `CLOUDINARY_API_KEY` + `CLOUDINARY_API_SECRET` | Alternative to `CLOUDINARY_URL` (set all three). | No |
-| `GROQ_API_KEY` | Primary chatbot provider. Get one at [console.groq.com](https://console.groq.com). | No |
+| `GEMINI_API_KEY` | Primary chatbot provider. Get one at [aistudio.google.com](https://aistudio.google.com). | No |
+| `GEMINI_MODEL` | Default `gemini-2.5-flash`. | No |
+| `GROQ_API_KEY` | Secondary chatbot provider, used when Gemini fails. Get one at [console.groq.com](https://console.groq.com). | No |
 | `GROQ_MODEL` | Default `llama-3.3-70b-versatile`. | No |
-| `OPENROUTER_API_KEY` | Fallback chatbot provider, used when Groq hits a rate limit. Get one at [openrouter.ai](https://openrouter.ai). | No |
+| `OPENROUTER_API_KEY` | Last-resort chatbot provider, used when Gemini AND Groq both hit a rate limit. Get one at [openrouter.ai](https://openrouter.ai). | No |
 | `OPENROUTER_MODEL` | Default `openai/gpt-4o-mini`. | No |
 | `OPENROUTER_HTTP_REFERER` | Optional referer for OpenRouter attribution. | No |
 

@@ -123,16 +123,23 @@ SITE_TITLE = os.environ.get(
 
 
 # ============================================================
-# CHATBOT LLM PROVIDERS  (Groq primary, OpenRouter fallback)
+# CHATBOT LLM PROVIDERS  (Gemini → Groq → OpenRouter failover)
 # ============================================================
-# When one provider's rate limit is exhausted, the chatbot
-# automatically fails over to the next configured provider.
-# Leave either/both blank to disable that provider — the widget
-# still renders and shows a friendly "not configured" reply.
+# The chatbot tries providers in this order; when one hits its rate
+# limit (429), returns a server error, or is down, the next one takes
+# over automatically. Leave any key blank to disable that provider —
+# the widget still renders and shows a friendly "not configured" reply.
 
+# Primary provider. Get a free key at https://aistudio.google.com.
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+
+# Secondary provider. Get a free key at https://console.groq.com.
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 
+# Last-resort provider — used when Gemini AND Groq both fail.
+# Get a key at https://openrouter.ai.
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 OPENROUTER_MODEL = os.environ.get(
     "OPENROUTER_MODEL", "openai/gpt-4o-mini"
@@ -292,9 +299,23 @@ TEMPLATES = [
             TEMPLATE_DIR,
         ],
 
-        "APP_DIRS": True,
+        # APP_DIRS is intentionally False here — the same app-dir lookup
+        # is listed explicitly inside the cached Loader below.
+        "APP_DIRS": False,
 
         "OPTIONS": {
+            # Cache compiled templates in memory so every request does not
+            # re-parse the template files from disk. Big CPU saver under
+            # gunicorn with no visible behaviour change.
+            "loaders": [
+                (
+                    "django.template.loaders.cached.Loader",
+                    [
+                        "django.template.loaders.filesystem.Loader",
+                        "django.template.loaders.app_directories.Loader",
+                    ],
+                )
+            ],
             "context_processors": [
                 "django.template.context_processors.debug",
                 "django.template.context_processors.request",
@@ -325,6 +346,9 @@ if os.environ.get("DATABASE_URL"):
         "default": dj_database_url.config(
             default=os.environ["DATABASE_URL"],
             conn_max_age=600,
+            # Drop and re-establish connections that the database server
+            # has closed (e.g. Neon pooling) instead of erroring once.
+            conn_health_checks=True,
             ssl_require=not DEBUG,
         )
     }
@@ -379,7 +403,11 @@ LANGUAGE_CODE = "en-us"
 
 TIME_ZONE = "UTC"
 
-USE_I18N = True
+# The whole site is English-only and ships no translations, so the i18n
+# machinery (catalog loading, per-request locale resolution) is switched
+# off. Django's own English defaults keep working — the admin login
+# template's translate tags simply render their English source strings.
+USE_I18N = False
 
 USE_TZ = True
 

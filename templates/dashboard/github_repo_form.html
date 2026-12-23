@@ -1,43 +1,54 @@
 {% extends "dashboard/base.html" %}
+{% load db_icons %}
 {% block title %}GitHub repo image{% endblock %}
-{% block page_title %}🖼️ Image for “{{ repo_name }}”{% endblock %}
+{% block page_title %}{{ 'image'|icon }} Image for “{{ repo_name }}”{% endblock %}
 
 {% block content %}
-  <div class="db-note" style="margin-bottom:18px;">
-    This image is shown on the Projects page for the GitHub repository
-    <a href="{{ repo_url }}" target="_blank" rel="noopener"><strong>{{ repo_name }}</strong></a>.
-    The link between this record and the repo is the repo name, which is managed automatically.
+  <div class="db-note">
+    {{ 'github'|icon }}
+    <span>
+      This image is shown on the Projects page for the GitHub repository
+      <a href="{{ repo_url }}" target="_blank" rel="noopener"><strong>{{ repo_name }}</strong></a>.
+      The link between this record and the repo is the repo name, which is managed automatically.
+    </span>
   </div>
 
   {% if github_error %}
     <div class="db-flash warning">
-      Live GitHub info could not be fetched right now — you can still save the image; it will
-      appear as soon as GitHub is reachable again.
+      {{ 'warning'|icon }}
+      <span>
+        Live GitHub info could not be fetched right now — you can still save the image; it will
+        appear as soon as GitHub is reachable again.
+      </span>
     </div>
   {% endif %}
 
   <div class="db-two-col">
     <!-- Repo info -->
     <div class="db-card">
-      <h2>🐙 {{ repo_name }}</h2>
+      <h3>{{ repo_name }}</h3>
       {% if repo_info %}
         <p>
           {% if repo_info.language %}<span class="db-badge">{{ repo_info.language }}</span>{% endif %}
-          ⭐ {{ repo_info.stars|default:0 }} stars
+          <span class="db-badge">★ {{ repo_info.stars|default:0 }}</span>
         </p>
         <p style="margin-top:8px;">{{ repo_info.description|default:"(no GitHub description)" }}</p>
-        <p style="margin-top:8px;">
-          {% for t in repo_info.topics %}<span class="db-badge">{{ t }}</span> {% endfor %}
-        </p>
+        {% if repo_info.topics %}
+          <p style="margin-top:8px;">
+            {% for t in repo_info.topics %}<span class="db-badge">{{ t }}</span> {% endfor %}
+          </p>
+        {% endif %}
       {% else %}
         <p>Repository info unavailable (offline or rate-limited).</p>
       {% endif %}
-      <p style="margin-top:10px;"><a href="{{ repo_url }}" target="_blank" rel="noopener">Open on GitHub ↗</a></p>
+      <p style="margin-top:10px;">
+        <a href="{{ repo_url }}" target="_blank" rel="noopener">{{ 'external'|icon }} Open on GitHub</a>
+      </p>
     </div>
 
     <!-- Image form -->
     <div class="db-card">
-      <h2>{{ project|yesno:"Replace image,Upload image" }}</h2>
+      <h3>{{ project|yesno:"Replace image,Upload image" }}</h3>
       <form method="post" enctype="multipart/form-data" class="db-form">
         {% csrf_token %}
 
@@ -63,8 +74,8 @@
         {% endfor %}
 
         <div class="db-form-foot">
-          <button type="submit" class="db-btn db-btn-primary">💾 Save image</button>
-          <a class="db-btn" href="{% url 'dashboard:github' %}">Back</a>
+          <button type="submit" class="db-btn db-btn-primary">{{ 'save'|icon }} Save image</button>
+          <a class="db-btn" href="{% url 'dashboard:github' %}">{{ 'back'|icon }} Back</a>
         </div>
       </form>
 

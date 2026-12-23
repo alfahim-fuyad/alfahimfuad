@@ -5,8 +5,8 @@
  * Conversation history is kept in memory on the client only — the
  * backend is stateless and the page reload resets the conversation.
  *
- * Failover is handled SERVER-SIDE: the backend tries Groq first and
- * OpenRouter as fallback. When a provider's rate limit is exhausted,
+ * Failover is handled SERVER-SIDE: the backend tries Gemini first, then
+ * Groq, then OpenRouter. When one provider's rate limit is exhausted,
  * the next one is used automatically.
  */
 
@@ -62,7 +62,8 @@
   function setStatus(provider) {
     if (!statusPill) return;
     var label = '';
-    if (provider === 'groq') label = 'Groq';
+    if (provider === 'gemini') label = 'Gemini';
+    else if (provider === 'groq') label = 'Groq';
     else if (provider === 'openrouter') label = 'OpenRouter';
     else if (provider === 'fallback') label = 'Offline';
     else if (provider === 'none-configured') label = 'No key';

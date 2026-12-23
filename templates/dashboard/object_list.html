@@ -1,12 +1,13 @@
 {% extends "dashboard/base.html" %}
+{% load db_icons %}
 {% block title %}{{ section.title }}{% endblock %}
-{% block page_title %}{{ section.icon }} {{ section.title }}{% endblock %}
+{% block page_title %}{{ section.key|icon }} {{ section.title }}{% endblock %}
 
 {% block content %}
   <div class="db-card">
     <div class="db-actions" style="justify-content: space-between;">
       <span class="db-badge">{{ rows|length }} item{{ rows|length|pluralize }}</span>
-      <a class="db-btn db-btn-primary" href="{% url 'dashboard:create' section=section.key %}">+ Add new</a>
+      <a class="db-btn db-btn-primary" href="{% url 'dashboard:create' section=section.key %}">{{ 'plus'|icon }} Add new</a>
     </div>
   </div>
 
@@ -29,7 +30,7 @@
                       {% if cell.url %}
                         <img class="db-thumb" src="{{ cell.url }}" alt="">
                       {% else %}
-                        <div class="db-thumb-placeholder">🖼️</div>
+                        <div class="db-thumb-placeholder">{{ 'image'|icon }}</div>
                       {% endif %}
                     </td>
                   {% elif cell.type == "bool" %}
@@ -43,20 +44,18 @@
                 {% endfor %}
                 <td>
                   <div class="db-actions" style="justify-content:flex-end;">
-                    {% if image_field %}
-                      {% if row.has_image %}
-                        <form method="post" action="{% url 'dashboard:remove_image' section=section.key pk=row.pk %}"
-                              onsubmit="return confirm('Remove the image of “{{ row.obj|truncatechars:40 }}”?');">
-                          {% csrf_token %}
-                          <button type="submit" class="db-btn db-btn-sm">🖼️ Remove image</button>
-                        </form>
-                      {% endif %}
+                    {% if image_field and row.has_image %}
+                      <form method="post" action="{% url 'dashboard:remove_image' section=section.key pk=row.pk %}"
+                            onsubmit="return confirm('Remove the image of \u201c{{ row.obj|truncatechars:40 }}\u201d?');">
+                        {% csrf_token %}
+                        <button type="submit" class="db-btn db-btn-sm db-iconbtn" title="Remove image" aria-label="Remove image">{{ 'image'|icon }}</button>
+                      </form>
                     {% endif %}
-                    <a class="db-btn db-btn-sm" href="{% url 'dashboard:update' section=section.key pk=row.pk %}">✏️ Edit</a>
+                    <a class="db-btn db-btn-sm db-iconbtn" href="{% url 'dashboard:update' section=section.key pk=row.pk %}" title="Edit" aria-label="Edit">{{ 'edit'|icon }}</a>
                     <form method="post" action="{% url 'dashboard:delete' section=section.key pk=row.pk %}"
-                          onsubmit="return confirm('Delete “{{ row.obj|truncatechars:40 }}”? This cannot be undone.');">
+                          onsubmit="return confirm('Delete \u201c{{ row.obj|truncatechars:40 }}\u201d? This cannot be undone.');">
                       {% csrf_token %}
-                      <button type="submit" class="db-btn db-btn-sm db-btn-danger">🗑 Delete</button>
+                      <button type="submit" class="db-btn db-btn-sm db-iconbtn db-btn-danger" title="Delete" aria-label="Delete">{{ 'trash'|icon }}</button>
                     </form>
                   </div>
                 </td>
@@ -67,8 +66,9 @@
       </div>
     {% else %}
       <div class="db-empty">
+        {{ 'inbox'|icon }}<br>
         Nothing here yet.<br>
-        <a class="db-btn db-btn-primary" style="margin-top:12px;" href="{% url 'dashboard:create' section=section.key %}">+ Add the first {{ section.title }} entry</a>
+        <a class="db-btn db-btn-primary" style="margin-top:12px;" href="{% url 'dashboard:create' section=section.key %}">{{ 'plus'|icon }} Add the first {{ section.title }} entry</a>
       </div>
     {% endif %}
   </div>

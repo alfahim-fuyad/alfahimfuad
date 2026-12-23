@@ -1,75 +1,79 @@
 {% extends "dashboard/base.html" %}
+{% load db_icons %}
 {% block title %}Overview{% endblock %}
 {% block page_title %}Overview{% endblock %}
 
 {% block content %}
-  <div class="db-note" style="margin-bottom:18px;">
-    Welcome to your control panel. Everything you edit here updates the live site instantly.
-    Log in happens through the normal Django admin — after logging in you land on this page.
+  <div class="db-note">
+    {{ 'check'|icon }}
+    <span>
+      Welcome to your control panel. Everything you edit here updates the live site instantly.
+      Login happens through the normal Django admin — after logging in you land on this page.
+    </span>
   </div>
 
   <!-- Stat cards -->
   <div class="db-grid-stats">
     <a class="db-stat" href="{% url 'dashboard:github' %}">
-      <div class="num">{{ counts.projects }}</div>
-      <div class="lbl">🧩 Projects</div>
+      <span class="chip">{{ 'projects'|icon }}</span>
+      <span><span class="num">{{ counts.projects }}</span><span class="lbl">Projects</span></span>
     </a>
     <a class="db-stat" href="{% url 'dashboard:profile' %}">
-      <div class="num">{% if profile %}✓{% else %}—{% endif %}</div>
-      <div class="lbl">🧑 Profile</div>
+      <span class="chip">{{ 'profile'|icon }}</span>
+      <span><span class="num">{% if profile %}1{% else %}0{% endif %}</span><span class="lbl">Profile</span></span>
     </a>
     <a class="db-stat" href="{% url 'dashboard:section' section='education' %}">
-      <div class="num">{{ counts.education }}</div>
-      <div class="lbl">🎓 Education</div>
+      <span class="chip">{{ 'education'|icon }}</span>
+      <span><span class="num">{{ counts.education }}</span><span class="lbl">Education</span></span>
     </a>
     <a class="db-stat" href="{% url 'dashboard:section' section='experience' %}">
-      <div class="num">{{ counts.experience }}</div>
-      <div class="lbl">💼 Experience</div>
+      <span class="chip">{{ 'experience'|icon }}</span>
+      <span><span class="num">{{ counts.experience }}</span><span class="lbl">Experience</span></span>
     </a>
     <a class="db-stat" href="{% url 'dashboard:section' section='certifications' %}">
-      <div class="num">{{ counts.certifications }}</div>
-      <div class="lbl">📜 Certifications</div>
+      <span class="chip">{{ 'certifications'|icon }}</span>
+      <span><span class="num">{{ counts.certifications }}</span><span class="lbl">Certifications</span></span>
     </a>
     <a class="db-stat" href="{% url 'dashboard:section' section='achievements' %}">
-      <div class="num">{{ counts.achievements }}</div>
-      <div class="lbl">🏆 Achievements</div>
+      <span class="chip">{{ 'achievements'|icon }}</span>
+      <span><span class="num">{{ counts.achievements }}</span><span class="lbl">Achievements</span></span>
     </a>
     <a class="db-stat" href="{% url 'dashboard:section' section='games' %}">
-      <div class="num">{{ counts.games }}</div>
-      <div class="lbl">🎮 Games</div>
+      <span class="chip">{{ 'games'|icon }}</span>
+      <span><span class="num">{{ counts.games }}</span><span class="lbl">Games</span></span>
     </a>
     <a class="db-stat" href="{% url 'dashboard:section' section='videos' %}">
-      <div class="num">{{ counts.videos }}</div>
-      <div class="lbl">🎬 Videos</div>
+      <span class="chip">{{ 'videos'|icon }}</span>
+      <span><span class="num">{{ counts.videos }}</span><span class="lbl">Videos</span></span>
     </a>
     <a class="db-stat" href="{% url 'dashboard:messages' %}">
-      <div class="num">{{ message_count }}</div>
-      <div class="lbl">✉️ Messages</div>
+      <span class="chip">{{ 'messages'|icon }}</span>
+      <span><span class="num">{{ message_count }}</span><span class="lbl">Messages</span></span>
     </a>
   </div>
 
   <div class="db-two-col">
     <!-- Quick actions -->
     <div class="db-card">
-      <h2>⚡ Quick actions</h2>
+      <h2>Quick actions</h2>
       <div class="db-actions" style="margin-bottom:10px;">
-        <a class="db-btn db-btn-primary" href="{% url 'dashboard:github' %}">🐙 Manage GitHub project images</a>
-        <a class="db-btn" href="{% url 'dashboard:profile' %}">🧑 Edit my profile</a>
+        <a class="db-btn db-btn-primary" href="{% url 'dashboard:github' %}">{{ 'github'|icon }} Manage GitHub project images</a>
+        <a class="db-btn" href="{% url 'dashboard:profile' %}">{{ 'edit'|icon }} Edit my profile</a>
       </div>
       <div class="db-actions">
-        <a class="db-btn" href="{% url 'dashboard:create' section='projects' %}">+ Project</a>
-        <a class="db-btn" href="{% url 'dashboard:create' section='education' %}">+ Education</a>
-        <a class="db-btn" href="{% url 'dashboard:create' section='experience' %}">+ Experience</a>
-        <a class="db-btn" href="{% url 'dashboard:create' section='certifications' %}">+ Certification</a>
-        <a class="db-btn" href="{% url 'dashboard:create' section='achievements' %}">+ Achievement</a>
-        <a class="db-btn" href="{% url 'dashboard:create' section='games' %}">+ Game</a>
-        <a class="db-btn" href="{% url 'dashboard:create' section='videos' %}">+ Video</a>
+        <a class="db-btn" href="{% url 'dashboard:create' section='projects' %}">{{ 'plus'|icon }} Project</a>
+        <a class="db-btn" href="{% url 'dashboard:create' section='education' %}">{{ 'plus'|icon }} Education</a>
+        <a class="db-btn" href="{% url 'dashboard:create' section='experience' %}">{{ 'plus'|icon }} Experience</a>
+        <a class="db-btn" href="{% url 'dashboard:create' section='certifications' %}">{{ 'plus'|icon }} Certification</a>
+        <a class="db-btn" href="{% url 'dashboard:create' section='achievements' %}">{{ 'plus'|icon }} Achievement</a>
+        <a class="db-btn" href="{% url 'dashboard:create' section='games' %}">{{ 'plus'|icon }} Game</a>
+        <a class="db-btn" href="{% url 'dashboard:create' section='videos' %}">{{ 'plus'|icon }} Video</a>
       </div>
     </div>
 
     <!-- GitHub card -->
     <div class="db-card">
-      <h2>🐙 GitHub projects</h2>
+      <h2>GitHub projects</h2>
       <p>
         The Projects page pulls your public repositories automatically.
         On the <a href="{% url 'dashboard:github' %}">GitHub Projects</a> page you can
@@ -81,7 +85,7 @@
 
   <!-- Recent messages -->
   <div class="db-card">
-    <h2>✉️ Recent messages</h2>
+    <h2>Recent messages</h2>
     {% if recent_messages %}
       <div class="db-table-wrap">
         <table class="db-table">
@@ -91,8 +95,8 @@
           <tbody>
             {% for msg in recent_messages %}
               <tr>
-                <td>{{ msg.name }}</td>
-                <td>{{ msg.email }}</td>
+                <td class="name">{{ msg.name }}</td>
+                <td class="dim">{{ msg.email }}</td>
                 <td class="dim">{{ msg.sent_at|date:"d M Y, H:i" }}</td>
                 <td class="dim">{{ msg.message|truncatechars:80 }}</td>
                 <td><a class="db-btn db-btn-sm" href="{% url 'dashboard:messages' %}">Inbox</a></td>
@@ -102,7 +106,7 @@
         </table>
       </div>
     {% else %}
-      <div class="db-empty">No contact messages yet.</div>
+      <div class="db-empty">{{ 'inbox'|icon }}<br>No contact messages yet.</div>
     {% endif %}
   </div>
 {% endblock %}

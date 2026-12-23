@@ -12,6 +12,12 @@ API_BASE = "https://api.github.com"
 
 REQUEST_TIMEOUT = 15
 
+# Module-level session with connection pooling: reuses keep-alive TCP/TLS
+# connections to api.github.com across calls instead of paying a fresh
+# DNS lookup + TCP + TLS handshake on every request. The underlying
+# urllib3 pool is thread-safe under gunicorn workers.
+_session = requests.Session()
+
 # Cache successful GitHub responses for 30 minutes
 CACHE_TIMEOUT = 60 * 30
 
@@ -59,7 +65,7 @@ def get_github_user(username=None):
         return cached
 
     try:
-        response = requests.get(
+        response = _session.get(
             f"{API_BASE}/users/{username}",
             headers=github_headers(),
             timeout=REQUEST_TIMEOUT,
@@ -129,7 +135,7 @@ def get_github_repos(username=None):
         return cached
 
     try:
-        response = requests.get(
+        response = _session.get(
             f"{API_BASE}/users/{username}/repos",
             params={
                 "per_page": 100,

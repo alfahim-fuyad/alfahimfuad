@@ -1,29 +1,36 @@
 {% extends "dashboard/base.html" %}
+{% load db_icons %}
 {% block title %}GitHub Projects{% endblock %}
-{% block page_title %}🐙 GitHub Projects &amp; Images{% endblock %}
+{% block page_title %}{{ 'github'|icon }} GitHub Projects{% endblock %}
 
 {% block content %}
-  <div class="db-note" style="margin-bottom:18px;">
-    The <a href="/portfolio/" target="_blank" rel="noopener">Projects page</a> shows your public GitHub
-    repositories automatically. Match a repo by uploading an image for it — the image appears on the
-    site right away. A repo keeps its own GitHub description unless you type an override here.
+  <div class="db-note">
+    {{ 'github'|icon }}
+    <span>
+      The <a href="/portfolio/" target="_blank" rel="noopener">Projects page</a> shows your public GitHub
+      repositories automatically. Match a repo by uploading an image for it — the image appears on the
+      site right away. A repo keeps its own GitHub description unless you type an override here.
+    </span>
   </div>
 
   {% if github_error %}
     <div class="db-flash warning">
-      GitHub could not be reached right now (offline, or API rate limit).
-      The site will show its normal placeholder cards; the list below may be incomplete.
-      Try “Sync now” in a moment.
+      {{ 'warning'|icon }}
+      <span>
+        GitHub could not be reached right now (offline, or API rate limit).
+        The site will show its normal placeholder cards; the list below may be incomplete.
+        Try “Sync now” in a moment.
+      </span>
     </div>
   {% endif %}
 
   <div class="db-card">
     <div class="db-actions" style="justify-content:space-between;">
-      <span class="db-badge">🐙 {{ rows|length }} GitHub repo{{ rows|length|pluralize }}</span>
+      <span class="db-badge">{{ 'github'|icon }} {{ rows|length }} repositor{{ rows|length|pluralize:"y,ies" }}</span>
       <form method="post">
         {% csrf_token %}
         <input type="hidden" name="action" value="sync">
-        <button type="submit" class="db-btn db-btn-primary">🔄 Sync now</button>
+        <button type="submit" class="db-btn db-btn-primary">{{ 'sync'|icon }} Sync now</button>
       </form>
     </div>
   </div>
@@ -44,11 +51,11 @@
                   {% if row.has_image %}
                     <img class="db-thumb" src="{{ row.project.image.url }}" alt="{{ row.name }}">
                   {% else %}
-                    <div class="db-thumb-placeholder">🐙</div>
+                    <div class="db-thumb-placeholder">{{ 'image'|icon }}</div>
                   {% endif %}
                 </td>
                 <td>
-                  <strong>{{ row.name }}</strong>
+                  <span class="name">{{ row.name }}</span>
                   {% if row.project %}
                     <span class="db-badge db-badge-ok">image set</span>
                   {% else %}
@@ -57,26 +64,26 @@
                 </td>
                 <td class="dim">
                   {% if row.language %}<span class="db-badge">{{ row.language }}</span>{% endif %}
-                  {% if row.stars %}⭐ {{ row.stars }}{% endif %}
+                  {% if row.stars %}★ {{ row.stars }}{% endif %}
                   {% if row.description %}<br>{{ row.description|truncatechars:90 }}{% endif %}
                 </td>
                 <td>
                   <div class="db-actions" style="justify-content:flex-end;">
-                    <a class="db-btn db-btn-sm db-btn-primary" href="{% url 'dashboard:github_repo' repo=row.name %}">
-                      {% if row.has_image %}✏️ Edit image{% else %}➕ Add image{% endif %}
+                    <a class="db-btn db-btn-sm" href="{% url 'dashboard:github_repo' repo=row.name %}">
+                      {{ 'image'|icon }} {% if row.has_image %}Edit image{% else %}Add image{% endif %}
                     </a>
                     {% if row.has_image %}
-                      <form method="post" onsubmit="return confirm('Remove the image of “{{ row.name }}”?');">
+                      <form method="post" onsubmit="return confirm('Remove the image of \u201c{{ row.name }}\u201d?');">
                         {% csrf_token %}
                         <input type="hidden" name="action" value="remove_image">
                         <input type="hidden" name="project_id" value="{{ row.project.pk }}">
-                        <button type="submit" class="db-btn db-btn-sm">🖼️ Remove</button>
+                        <button type="submit" class="db-btn db-btn-sm db-iconbtn" title="Remove image" aria-label="Remove image">{{ 'image'|icon }}</button>
                       </form>
-                      <form method="post" onsubmit="return confirm('Delete the “{{ row.name }}” record completely? The repo still shows on the site, just without a custom image.');">
+                      <form method="post" onsubmit="return confirm('Delete the \u201c{{ row.name }}\u201d record completely? The repo still shows on the site, just without a custom image.');">
                         {% csrf_token %}
                         <input type="hidden" name="action" value="delete_project">
                         <input type="hidden" name="project_id" value="{{ row.project.pk }}">
-                        <button type="submit" class="db-btn db-btn-sm db-btn-danger">🗑 Delete</button>
+                        <button type="submit" class="db-btn db-btn-sm db-iconbtn db-btn-danger" title="Delete record" aria-label="Delete record">{{ 'trash'|icon }}</button>
                       </form>
                     {% endif %}
                   </div>
@@ -88,6 +95,7 @@
       </div>
     {% else %}
       <div class="db-empty">
+        {{ 'inbox'|icon }}<br>
         No repositories to show. Check your internet connection / GitHub username, then press “Sync now”.
       </div>
     {% endif %}
@@ -95,7 +103,7 @@
 
   <!-- Standalone project records -->
   <div class="db-card">
-    <h2>🧩 Extra project records</h2>
+    <h2>Extra project records</h2>
     <p style="margin-bottom:12px;">
       Records below do not match any current GitHub repo name. They still appear on the Projects page as
       showcase entries (e.g. non-GitHub projects, or repos that were renamed). Manage them like any list.
@@ -111,14 +119,14 @@
               <tr>
                 <td>
                   {% if p.image %}<img class="db-thumb" src="{{ p.image.url }}" alt="{{ p.title }}">
-                  {% else %}<div class="db-thumb-placeholder">🧩</div>{% endif %}
+                  {% else %}<div class="db-thumb-placeholder">{{ 'projects'|icon }}</div>{% endif %}
                 </td>
-                <td><strong>{{ p.title }}</strong></td>
+                <td class="name">{{ p.title }}</td>
                 <td class="dim">{{ p.project_url|default:"—" }}</td>
                 <td>
                   <div class="db-actions" style="justify-content:flex-end;">
-                    <a class="db-btn db-btn-sm" href="{% url 'dashboard:update' section='projects' pk=p.pk %}">✏️ Edit</a>
-                    <a class="db-btn db-btn-sm db-btn-danger" href="{% url 'dashboard:delete' section='projects' pk=p.pk %}">🗑 Delete</a>
+                    <a class="db-btn db-btn-sm db-iconbtn" href="{% url 'dashboard:update' section='projects' pk=p.pk %}" title="Edit" aria-label="Edit">{{ 'edit'|icon }}</a>
+                    <a class="db-btn db-btn-sm db-iconbtn db-btn-danger" href="{% url 'dashboard:delete' section='projects' pk=p.pk %}" title="Delete" aria-label="Delete">{{ 'trash'|icon }}</a>
                   </div>
                 </td>
               </tr>
@@ -130,7 +138,7 @@
       <div class="db-empty">No extra project records — every record matches a GitHub repo.</div>
     {% endif %}
     <div class="db-actions" style="margin-top:14px;">
-      <a class="db-btn db-btn-primary" href="{% url 'dashboard:create' section='projects' %}">+ Add a non-GitHub project</a>
+      <a class="db-btn db-btn-primary" href="{% url 'dashboard:create' section='projects' %}">{{ 'plus'|icon }} Add a non-GitHub project</a>
     </div>
   </div>
 {% endblock %}

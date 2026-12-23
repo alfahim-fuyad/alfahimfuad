@@ -55,7 +55,7 @@
                data-showcase="{{ repo.is_showcase|yesno:'1,0' }}">
         <div class="project-thumb {% if not repo.admin_image %}placeholder{% endif %}">
           {% if repo.admin_image %}
-            <img src="{{ repo.admin_image }}" alt="{{ repo.name }}" loading="lazy">
+            <img src="{{ repo.admin_image }}" alt="{{ repo.name }}" loading="lazy" decoding="async">
           {% endif %}
         </div>
         <div class="project-body">
@@ -82,7 +82,7 @@
           </header>
           <div class="body">
             {% if repo.admin_image %}
-              <img src="{{ repo.admin_image }}" alt="{{ repo.name }}">
+              <img src="{{ repo.admin_image }}" alt="{{ repo.name }}" loading="lazy" decoding="async">
             {% endif %}
             {% if repo.description %}<p>{{ repo.description }}</p>{% endif %}
             {% if repo.topics %}
@@ -137,7 +137,7 @@
             <article class="project-card reveal showcase-card" data-modal="projectModal{{ idx }}">
               <div class="project-thumb {% if not repo.admin_image %}placeholder{% endif %}">
                 {% if repo.admin_image %}
-                  <img src="{{ repo.admin_image }}" alt="{{ repo.name }}" loading="lazy">
+                  <img src="{{ repo.admin_image }}" alt="{{ repo.name }}" loading="lazy" decoding="async">
                 {% endif %}
               </div>
               <div class="project-body">
@@ -161,7 +161,7 @@
                 </header>
                 <div class="body">
                   {% if repo.admin_image %}
-                    <img src="{{ repo.admin_image }}" alt="{{ repo.name }}">
+                    <img src="{{ repo.admin_image }}" alt="{{ repo.name }}" loading="lazy" decoding="async">
                   {% endif %}
                   {% if repo.description %}<p>{{ repo.description }}</p>{% endif %}
                   {% if repo.homepage %}

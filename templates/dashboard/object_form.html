@@ -1,8 +1,9 @@
 {% extends "dashboard/base.html" %}
+{% load db_icons %}
 {% block title %}{{ section.title }} — edit{% endblock %}
 
 {% block page_title %}
-  {% if is_create %}{{ section.icon }} Add {{ section.title }}{% else %}✏️ Edit {{ section.title }}{% endif %}
+  {% if is_create %}{{ 'plus'|icon }} Add {{ section.title }}{% else %}{{ 'edit'|icon }} Edit {{ section.title }}{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -38,8 +39,8 @@
       {% endif %}
 
       <div class="db-form-foot">
-        <button type="submit" class="db-btn db-btn-primary">💾 Save</button>
-        <a class="db-btn" href="{% url 'dashboard:section' section=section.key %}">Cancel</a>
+        <button type="submit" class="db-btn db-btn-primary">{{ 'save'|icon }} Save</button>
+        <a class="db-btn" href="{% url 'dashboard:section' section=section.key %}">{{ 'back'|icon }} Cancel</a>
       </div>
     </form>
   </div>

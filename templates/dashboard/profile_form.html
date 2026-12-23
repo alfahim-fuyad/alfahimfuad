@@ -1,12 +1,16 @@
 {% extends "dashboard/base.html" %}
+{% load db_icons %}
 {% block title %}My Profile{% endblock %}
-{% block page_title %}🧑 My Profile{% endblock %}
+{% block page_title %}{{ 'profile'|icon }} My Profile{% endblock %}
 
 {% block content %}
-  <div class="db-note" style="margin-bottom:18px;">
-    This single profile row feeds the homepage identity, the CV generator
-    (“Download CV” button) and the professional page. Leave a field blank to
-    omit it. After saving, the changes are live immediately.
+  <div class="db-note">
+    {{ 'check'|icon }}
+    <span>
+      This single profile row feeds the homepage identity, the CV generator
+      (“Download CV” button) and the professional page. Leave a field blank to
+      omit it. After saving, the changes are live immediately.
+    </span>
   </div>
 
   <div class="db-card">
@@ -14,33 +18,35 @@
       {% csrf_token %}
 
       {% for group_title, field_names in groups %}
-        <h2>{{ group_title }}</h2>
-        {% for field in form %}
-          {% if field.name in field_names %}
-            <div class="db-field">
-              {% if field.field.widget.input_type == "checkbox" %}
-                <label class="db-check-row">{{ field }} {{ field.label }}</label>
-              {% else %}
-                <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="req">*</span>{% endif %}</label>
-                {{ field }}
-                {% if field.field.widget.input_type == "file" %}
-                  <div class="db-image-preview">
-                    {% if form.instance.photo %}
-                      <img src="{{ form.instance.photo.url }}" alt="current photo">
-                    {% endif %}
-                  </div>
+        <div class="db-form-section">
+          <h2>{{ group_title }}</h2>
+          {% for field in form %}
+            {% if field.name in field_names %}
+              <div class="db-field">
+                {% if field.field.widget.input_type == "checkbox" %}
+                  <label class="db-check-row">{{ field }} {{ field.label }}</label>
+                {% else %}
+                  <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="req">*</span>{% endif %}</label>
+                  {{ field }}
+                  {% if field.field.widget.input_type == "file" %}
+                    <div class="db-image-preview">
+                      {% if form.instance.photo %}
+                        <img src="{{ form.instance.photo.url }}" alt="current photo">
+                      {% endif %}
+                    </div>
+                  {% endif %}
                 {% endif %}
-              {% endif %}
 
-              {% if field.help_text %}
-                <div class="help">{{ field.help_text }}</div>
-              {% endif %}
-              {% for error in field.errors %}
-                <div class="err">{{ error }}</div>
-              {% endfor %}
-            </div>
-          {% endif %}
-        {% endfor %}
+                {% if field.help_text %}
+                  <div class="help">{{ field.help_text }}</div>
+                {% endif %}
+                {% for error in field.errors %}
+                  <div class="err">{{ error }}</div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
       {% endfor %}
 
       {% if form.non_field_errors %}
@@ -48,7 +54,7 @@
       {% endif %}
 
       <div class="db-form-foot">
-        <button type="submit" class="db-btn db-btn-primary">💾 Save profile</button>
+        <button type="submit" class="db-btn db-btn-primary">{{ 'save'|icon }} Save profile</button>
       </div>
     </form>
   </div>

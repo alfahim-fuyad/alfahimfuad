@@ -5,21 +5,25 @@ Failover strategy
 =================
 The bot tries providers in priority order:
 
-    1. Groq          (GROQ_API_KEY)         — fast, free-tier generous
-    2. OpenRouter    (OPENROUTER_API_KEY)   — fallback / different models
+    1. Gemini       (GEMINI_API_KEY)       — primary, free-tier friendly
+    2. Groq         (GROQ_API_KEY)         — fast, free-tier generous
+    3. OpenRouter   (OPENROUTER_API_KEY)   — last resort / different models
 
-If the top provider returns a rate-limit (HTTP 429) or a server error
-(5xx), or raises a network exception, the NEXT provider is tried
-automatically. This is exactly the behaviour the user asked for:
-"ekta limit sesh hole onnota start hbe" — when one provider's limit
-is exhausted, the other takes over.
+If a provider returns a rate-limit (HTTP 429) or a server error (5xx),
+or raises a network exception, or is temporarily down entirely, the NEXT
+provider is tried automatically. A single provider failing (e.g. Groq
+hitting its daily quota) can therefore never take the chatbot — or the
+website — down.
 
-If BOTH providers are unavailable (no key set, both rate-limited, or
+If ALL providers are unavailable (no keys set, all rate-limited, or
 network down), a friendly fallback message is returned so the widget
-never shows a raw error to the visitor.
+never shows a raw error to the visitor. `chat()` itself is wrapped in
+defensive try/except, and `views.chat_view` has a final safety net, so
+no exception can ever propagate to the site.
 
-Each provider uses the OpenAI-compatible chat-completions HTTP API, so
-the request body is identical — only the URL, headers, and default model
+Each provider uses the OpenAI-compatible chat-completions HTTP API (the
+Gemini one is Google's official OpenAI-compatibility layer), so the
+request body is identical — only the URL, headers, and default model
 differ.
 """
 
@@ -31,7 +35,15 @@ from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
-REQUEST_TIMEOUT = 30  # seconds
+# Module-level session with connection pooling. Provider URLs are called
+# repeatedly across chat turns, so keep-alive saves a fresh DNS lookup +
+# TCP + TLS handshake on every message (lower latency, less CPU). The
+# underlying urllib3 pool is thread-safe.
+_session = requests.Session()
+
+# Per-provider timeout. With three providers the worst case is bounded
+# (3 × 20 s) and still well under typical browser/proxy patience.
+REQUEST_TIMEOUT = 20  # seconds
 
 
 # ---------------------------------------------------------------------------
@@ -41,6 +53,18 @@ REQUEST_TIMEOUT = 30  # seconds
 def _providers():
     """Return the list of enabled providers in priority order."""
     pros = []
+
+    gemini_key = getattr(settings, "GEMINI_API_KEY", None)
+    if gemini_key:
+        pros.append({
+            "name": "gemini",
+            # Google's official OpenAI-compatibility endpoint — same
+            # request/response shape as Groq and OpenRouter.
+            "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+            "key": gemini_key,
+            "model": getattr(settings, "GEMINI_MODEL", "gemini-2.5-flash"),
+            "extra_headers": {},
+        })
 
     groq_key = getattr(settings, "GROQ_API_KEY", None)
     if groq_key:
@@ -166,7 +190,7 @@ def _call_provider(provider: Dict, messages: List[Dict]) -> Tuple[Optional[str],
     }
 
     try:
-        response = requests.post(
+        response = _session.post(
             provider["url"],
             headers=headers,
             json=payload,
@@ -226,8 +250,8 @@ def chat(user_message: str, history: Optional[List[Dict]] = None) -> Dict:
 
     Returns a dict with:
         - 'reply'      str:   the assistant reply (always set)
-        - 'provider'   str:   which provider answered ('groq', 'openrouter',
-                              'fallback', or 'none-configured')
+        - 'provider'   str:   which provider answered ('gemini', 'groq',
+                              'openrouter', 'fallback', or 'none-configured')
         - 'failed'     list:  names of providers tried and failed
     """
     history = _trim(list(history or []))
@@ -243,16 +267,27 @@ def chat(user_message: str, history: Optional[List[Dict]] = None) -> Dict:
         return {
             "reply": (
                 "Hi! I'm fuadBot, the portfolio assistant. The site owner "
-                "hasn't connected an AI provider yet (Groq / OpenRouter), "
-                "so I can't chat right now. Meanwhile, feel free to browse "
-                "the Projects, About, and Others pages."
+                "hasn't connected an AI provider yet (Gemini / Groq / "
+                "OpenRouter), so I can't chat right now. Meanwhile, feel "
+                "free to browse the Projects, About, and Others pages."
             ),
             "provider": "none-configured",
             "failed": failed,
         }
 
     for provider in providers:
-        content, error_kind = _call_provider(provider, messages)
+        # Defensive: any unexpected bug while talking to ONE provider
+        # (malformed response, missing field, bug in a header override…)
+        # is contained here and the next provider still gets a chance.
+        try:
+            content, error_kind = _call_provider(provider, messages)
+        except Exception as exc:  # noqa: BLE001 — provider isolation
+            logger.warning(
+                "chatbot: %s raised unexpectedly: %s", provider["name"], exc
+            )
+            failed.append(provider["name"])
+            continue
+
         if content:
             return {
                 "reply": content,

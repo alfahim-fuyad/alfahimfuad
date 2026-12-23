@@ -1,27 +1,27 @@
 {% extends "dashboard/base.html" %}
-
+{% load db_icons %}
 {% block title %}Confirm delete{% endblock %}
-{% block page_title %}🗑 Confirm delete{% endblock %}
+{% block page_title %}{{ 'warning'|icon }} Confirm delete{% endblock %}
 
 {% block content %}
   <div class="db-card">
     {% if section %}
-      <h2>Delete this {{ section.title }} entry?</h2>
+      <h3>Delete this {{ section.title }} entry?</h3>
       <p><strong>“{{ object }}”</strong></p>
       <p>Any uploaded image attached to it is removed as well. This cannot be undone.</p>
       <form method="post" class="db-form-foot">
         {% csrf_token %}
-        <button type="submit" class="db-btn db-btn-danger">🗑 Yes, delete it</button>
-        <a class="db-btn" href="{% url 'dashboard:section' section=section.key %}">Cancel</a>
+        <button type="submit" class="db-btn db-btn-danger">{{ 'trash'|icon }} Yes, delete it</button>
+        <a class="db-btn" href="{% url 'dashboard:section' section=section.key %}">{{ 'back'|icon }} Cancel</a>
       </form>
     {% else %}
-      <h2>Delete this message?</h2>
+      <h3>Delete this message?</h3>
       <p><strong>“{{ msg.name }}” &lt;{{ msg.email }}&gt;</strong></p>
       <p class="db-msg-body" style="margin-top:10px;">{{ msg.message }}</p>
       <form method="post" class="db-form-foot">
         {% csrf_token %}
-        <button type="submit" class="db-btn db-btn-danger">🗑 Yes, delete it</button>
-        <a class="db-btn" href="{% url 'dashboard:messages' %}">Cancel</a>
+        <button type="submit" class="db-btn db-btn-danger">{{ 'trash'|icon }} Yes, delete it</button>
+        <a class="db-btn" href="{% url 'dashboard:messages' %}">{{ 'back'|icon }} Cancel</a>
       </form>
     {% endif %}
   </div>
