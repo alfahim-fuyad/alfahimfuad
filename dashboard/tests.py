@@ -69,3 +69,46 @@ class DashboardPageTests(SmokeTestCase):
         # The coherent SVG icon set replaces the old emoji icons.
         self.assertContains(resp, "<svg")
         self.assertContains(resp, "viewBox=\"0 0 24 24\"")
+
+
+class DatabaseUpdateTests(SmokeTestCase):
+    """The manual database update page (/dashboard/database/)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.staff = User.objects.create_user(
+            username="db-tester", password="test-pass-123",
+            is_staff=True, is_superuser=True,
+        )
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.staff)
+
+    def test_page_renders_with_sidebar_link(self):
+        resp = self.client.get("/dashboard/database/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Run update now")
+        self.assertContains(resp, "Update history")
+
+        # The sidebar advertises the page from the Overview screen too.
+        resp = self.client.get("/dashboard/")
+        self.assertContains(resp, "/dashboard/database/")
+
+    def test_run_records_history_and_flash(self):
+        resp = self.client.post(
+            "/dashboard/database/", {"action": "run"}, follow=True
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "already up to date")  # test DB fully migrated
+
+        from dashboard.models import DBUpdateLog
+        log = DBUpdateLog.objects.get()
+        self.assertTrue(log.success)
+        self.assertEqual(log.applied_count, 0)
+
+    def test_non_staff_cannot_reach_page(self):
+        self.client.logout()
+        resp = self.client.get("/dashboard/database/")
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("/admin/", resp["Location"])

@@ -1,0 +1,102 @@
+{% extends "dashboard/base.html" %}
+{% load db_icons %}
+{% block title %}Database{% endblock %}
+{% block page_title %}{{ 'database'|icon }} Database{% endblock %}
+
+{% block content %}
+  <div class="db-note">
+    {{ 'database'|icon }}
+    <span>
+      Migrations <strong>no longer run automatically on deploy</strong> — regular releases
+      never touch the database or its quota. After deploying new code that includes model
+      changes, press “Run update now” here once to apply the pending migrations.
+      Static files are still collected on every deploy (that uses no database quota).
+    </span>
+  </div>
+
+  {% if db_error %}
+    <div class="db-flash error">
+      {{ 'warning'|icon }}
+      <span>Could not read the migration state: {{ db_error }}</span>
+    </div>
+  {% endif %}
+
+  <div class="db-grid-stats">
+    <div class="db-stat">
+      <span class="chip">{{ 'sync'|icon }}</span>
+      <span><span class="num">{{ pending|length }}</span><span class="lbl">Pending migrations</span></span>
+    </div>
+    <div class="db-stat">
+      <span class="chip">{{ 'database'|icon }}</span>
+      <span><span class="num">{{ engine_label }}</span><span class="lbl">Engine</span></span>
+    </div>
+    <div class="db-stat">
+      <span class="chip">{{ 'check'|icon }}</span>
+      <span><span class="num">{% if db_error %}—{% else %}OK{% endif %}</span><span class="lbl">Connection</span></span>
+    </div>
+  </div>
+
+  <div class="db-card">
+    <div class="db-actions" style="justify-content:space-between; margin-bottom:12px;">
+      <span class="db-badge">{{ 'database'|icon }} Migration status</span>
+      <form method="post"
+            onsubmit="return confirm('Apply pending migrations to the live database now? This runs manage.py migrate on the server.');">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="run">
+        <button type="submit" class="db-btn db-btn-primary">{{ 'sync'|icon }} Run update now</button>
+      </form>
+    </div>
+
+    {% if db_error %}
+      <div class="db-empty">{{ 'warning'|icon }}<br>The migration state could not be read. Fix the connection and try again.</div>
+    {% elif pending %}
+      <p style="margin-bottom:10px;">
+        The following migrations will be applied to the live database:
+      </p>
+      <div class="db-table-wrap">
+        <table class="db-table">
+          <thead><tr><th>#</th><th>Migration</th></tr></thead>
+          <tbody>
+            {% for name in pending %}
+              <tr><td>{{ forloop.counter }}</td><td class="name">{{ name }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="db-empty">
+        {{ 'check'|icon }}<br>
+        The database is up to date — no pending migrations.
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="db-card">
+    <h2>Update history</h2>
+    {% if logs %}
+      <div class="db-table-wrap">
+        <table class="db-table">
+          <thead><tr><th>When</th><th>Applied</th><th>Result</th><th>Output</th></tr></thead>
+          <tbody>
+            {% for log in logs %}
+              <tr>
+                <td class="dim">{{ log.ran_at|date:"d M Y, H:i" }}</td>
+                <td>{{ log.applied_count }}</td>
+                <td>
+                  {% if log.success %}<span class="db-badge db-badge-ok">success</span>
+                  {% else %}<span class="db-badge db-badge-warn">failed</span>{% endif %}
+                </td>
+                <td class="dim">{{ log.output|truncatechars:110 }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="db-empty">
+        {{ 'inbox'|icon }}<br>
+        No manual updates yet. Every “Run update now” is recorded here.
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

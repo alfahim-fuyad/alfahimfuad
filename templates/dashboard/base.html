@@ -456,6 +456,7 @@
         {% if link.key == 'github' %}<div class="db-nav-label">Manage</div>{% endif %}
         {% if link.key == 'education' %}<div class="db-nav-label">Content</div>{% endif %}
         {% if link.key == 'messages' %}<div class="db-nav-label">Inbox</div>{% endif %}
+        {% if link.key == 'database' %}<div class="db-nav-label">System</div>{% endif %}
         <a class="db-navlink {% if link.key == active_section %}active{% endif %}" href="{{ link.url }}">
           {{ link.key|icon }} {{ link.title }}
         </a>

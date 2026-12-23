@@ -11,8 +11,14 @@ others, professional) read the same data, so anything saved here shows
 up on the site immediately.
 """
 
+from io import StringIO
+
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
+from django.core.management import call_command
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+from django.db.migrations.recorder import MigrationRecorder
 from django.core.cache import cache
 from django.db import models
 from django.shortcuts import get_object_or_404, redirect, render
@@ -24,6 +30,7 @@ from home.github_api import get_github_repos
 from contact.models import ContactMessage
 from portfolio.models import Project
 
+from .models import DBUpdateLog
 from .registry import SECTIONS, get_section
 from .performance import bump_page_cache
 from .forms import (
@@ -55,6 +62,7 @@ def _sidebar_context(active_key):
         ]
     )
     links.append({"key": "messages", "url": "/dashboard/messages/", "title": "Messages", "icon": "✉️"})
+    links.append({"key": "database", "url": "/dashboard/database/", "title": "Database", "icon": "🗄️"})
     return {"sidebar_links": links, "active_section": active_key}
 
 
@@ -482,3 +490,67 @@ def message_delete(request, pk):
     context = {"msg": msg}
     context.update(_sidebar_context("messages"))
     return render(request, "dashboard/confirm_delete.html", context)
+
+
+def _pending_migrations():
+    """Return unapplied migration names (``app.0001_x``) for the default DB."""
+    recorder = MigrationRecorder(connection)
+    if not recorder.has_table():
+        # A fresh database that was never migrated: everything on disk
+        # is pending. Check the filesystem only — avoids creating the
+        # django_migrations table just to show a status page.
+        loader = MigrationLoader(None, ignore_no_migrations=True)
+        return sorted(f"{app}.{name}" for app, name in loader.disk_migrations)
+    executor = MigrationExecutor(connection)
+    targets = executor.loader.graph.leaf_nodes()
+    plan = executor.migration_plan(targets)
+    return sorted(f"{m.app_label}.{m.name}" for m, backwards in plan if not backwards)
+
+
+@staff_member_required
+def database_status(request):
+    """Manual database update page — migrations run only from here.
+
+    Regular deployments no longer execute ``manage.py migrate``; this
+    view runs it on demand so the Neon quota is not consumed by every
+    release.
+    """
+    if request.method == "POST" and request.POST.get("action") == "run":
+        out = StringIO()
+        try:
+            call_command("migrate", interactive=False, verbosity=1, stdout=out)
+            output = out.getvalue()
+            applied = sum(1 for line in output.splitlines() if "Applying" in line)
+            DBUpdateLog.objects.create(applied_count=applied, success=True, output=output)
+            if applied:
+                bump_page_cache()
+                messages.success(request, f"Database updated — {applied} migration(s) applied.")
+            else:
+                messages.success(request, "Nothing to update — the database is already up to date.")
+        except Exception as exc:  # surfaced in the UI and logged for history
+            DBUpdateLog.objects.create(applied_count=0, success=False, output=f"{type(exc).__name__}: {exc}")
+            messages.error(request, f"Database update failed: {exc}")
+        return redirect("dashboard:database")
+
+    db_error = None
+    try:
+        pending = _pending_migrations()
+    except Exception as exc:
+        pending = []
+        db_error = str(exc)
+
+    engine = settings.DATABASES["default"]["ENGINE"]
+    engine_label = {
+        "django.db.backends.postgresql": "PostgreSQL",
+        "django.db.backends.sqlite3": "SQLite",
+        "django.db.backends.mysql": "MySQL",
+    }.get(engine, engine)
+
+    context = {
+        "pending": pending,
+        "db_error": db_error,
+        "engine_label": engine_label,
+        "logs": DBUpdateLog.objects.all()[:8],
+    }
+    context.update(_sidebar_context("database"))
+    return render(request, "dashboard/database.html", context)

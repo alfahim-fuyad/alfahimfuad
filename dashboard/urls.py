@@ -19,6 +19,10 @@ urlpatterns = [
     path("github/<str:repo>/", views.github_repo_form, name="github_repo"),
 
     # Contact message inbox
+    # Manual database updates (migrations run ONLY from here —
+    # regular deployments skip manage.py migrate to save Neon quota)
+    path("database/", views.database_status, name="database"),
+
     path("messages/", views.messages_list, name="messages"),
     path("messages/<int:pk>/delete/", views.message_delete, name="message_delete"),
 
